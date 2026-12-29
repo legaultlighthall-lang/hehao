@@ -502,6 +502,9 @@
     .maker-btn:active {
       transform: scale(0.98);
     }
+    .maker-btn-full {
+      flex: 1 1 100%;
+    }
     .maker-btn-primary {
       background: var(--btn-yes);
       color: #fff;
@@ -510,6 +513,50 @@
     .maker-btn-secondary {
       background: var(--btn-no);
       color: #fff;
+    }
+    .maker-btn-ghost {
+      background: #f5e6e9;
+      color: var(--text-main);
+    }
+    .poster-box {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed #e6c3cb;
+      text-align: center;
+    }
+    .poster-box.show {
+      display: block;
+    }
+    .poster-box img {
+      width: 100%;
+      max-width: 340px;
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(104, 73, 91, 0.16);
+      display: block;
+      margin: 0 auto 10px;
+      user-select: auto;
+      -webkit-user-select: auto;
+      -webkit-touch-callout: default;
+    }
+    .poster-guide {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--btn-yes);
+      line-height: 1.6;
+    }
+    .poster-dl-btn {
+      display: inline-block;
+      border: 1.5px solid #e4bcc5;
+      background: #fff;
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
     }
     .url-output {
       margin-top: 12px;
@@ -663,10 +710,16 @@
 
       <div class="maker-card">
         <div class="maker-actions">
-          <button id="btn-preview-link" type="button" class="maker-btn maker-btn-primary">打开专属页（推荐）</button>
-          <button id="btn-copy-link" type="button" class="maker-btn maker-btn-secondary">复制链接</button>
+          <button id="btn-gen-poster" type="button" class="maker-btn maker-btn-primary maker-btn-full">生成小熊二维码卡片（微信直发）</button>
+          <button id="btn-preview-link" type="button" class="maker-btn maker-btn-secondary">打开专属页</button>
+          <button id="btn-copy-link" type="button" class="maker-btn maker-btn-ghost">复制链接</button>
         </div>
-        <p class="maker-tip">💡 <b>最丝滑发微信方法</b>：在手机微信打开本页 → 改完文案点粉色<b>「打开专属页」</b> → 点微信右上角 <b>「···」→ 转发给朋友</b>，对方收到的是干净卡片，完全看不到长网址！</p>
+        <p class="maker-tip">💡 <b>微信最丝滑用法</b>：点粉色按钮生成小熊卡片 → <b>长按下方图片发给 TA</b>，对方长按识别二维码就能直接打开，完全不露网址！</p>
+        <div id="poster-box" class="poster-box">
+          <img id="poster-img" alt="小熊专属求和好二维码卡片" />
+          <p class="poster-guide">👆 手机微信直接「长按上方图片」→「发送给朋友」即可</p>
+          <a id="poster-dl-btn" class="poster-dl-btn" download="求和好小熊卡片.png">保存图片到设备</a>
+        </div>
         <div id="url-output" class="url-output"></div>
       </div>
     </div>
@@ -674,6 +727,7 @@
 
   <div id="toast"></div>
 
+  <script src="./qrcode.min.js"></script>
   <script>
     /* ========= 正版一二布布透明动态表情包（黄熊向白熊求原谅） ========= */
     const STAGE_IMAGES = [
@@ -1140,6 +1194,204 @@
         const queryStr = qs.toString();
         return queryStr ? `${base}?${queryStr}` : base;
       }
+
+      const posterBox = document.getElementById("poster-box");
+      const posterImg = document.getElementById("poster-img");
+      const posterDlBtn = document.getElementById("poster-dl-btn");
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawHeartShape(ctx, cx, cy, size, color) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.3);
+        ctx.bezierCurveTo(-size * 0.5, -size * 0.25, -size, size * 0.35, 0, size);
+        ctx.bezierCurveTo(size, size * 0.35, size * 0.5, -size * 0.25, 0, size * 0.3);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawWrappedText(ctx, text, cx, startY, maxWidth, lineHeight, maxLines) {
+        const chars = Array.from(text);
+        const lines = [];
+        let line = "";
+        for (const ch of chars) {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = ch;
+            if (lines.length === maxLines) break;
+          } else {
+            line = test;
+          }
+        }
+        if (line && lines.length < maxLines) lines.push(line);
+        lines.forEach((ln, idx) => {
+          ctx.fillText(ln, cx, startY + idx * lineHeight);
+        });
+        return lines.length;
+      }
+
+      function loadImageSafe(src) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      async function generatePosterCard() {
+        if (typeof window.qrcode !== "function") {
+          showToast("二维码组件未加载，请刷新页面重试");
+          return;
+        }
+
+        const url = buildShareURL();
+        const titleText = mTitle.value.trim() || DEFAULT_CONFIG.title;
+        const noteText = mNote.value.trim() || "有一只小熊有话想跟你说";
+
+        // 生成标准二维码矩阵（长链接自动切到 L 纠错防止超限）
+        let qr;
+        try {
+          qr = window.qrcode(0, "M");
+          qr.addData(url, "Byte");
+          qr.make();
+        } catch (e) {
+          qr = window.qrcode(0, "L");
+          qr.addData(url, "Byte");
+          qr.make();
+        }
+
+        const W = 720;
+        const H = 980;
+        const bearImg = await loadImageSafe("./images/0_rose.webp");
+
+        function renderCanvas(includeBear) {
+          const canvas = document.createElement("canvas");
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext("2d");
+
+          // 柔和樱花粉渐变背景
+          const grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, "#f8e3e7");
+          grad.addColorStop(1, "#efd0d7");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          // 角落小爱心装饰
+          drawHeartShape(ctx, 64, 52, 22, "rgba(212, 129, 142, 0.32)");
+          drawHeartShape(ctx, 650, 74, 18, "rgba(212, 129, 142, 0.28)");
+          drawHeartShape(ctx, 636, 904, 24, "rgba(212, 129, 142, 0.3)");
+          drawHeartShape(ctx, 76, 896, 18, "rgba(212, 129, 142, 0.24)");
+
+          // 居中奶油白圆角大卡片
+          ctx.save();
+          ctx.shadowColor = "rgba(104, 73, 91, 0.12)";
+          ctx.shadowBlur = 32;
+          ctx.shadowOffsetY = 12;
+          drawRoundedRect(ctx, 48, 48, W - 96, H - 96, 36);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fill();
+          ctx.restore();
+
+          // 顶部浅粉小纸条气泡
+          ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+          const badgeText = noteText.length > 20 ? noteText.slice(0, 20) + "…" : noteText;
+          const badgeW = Math.min(540, ctx.measureText(badgeText).width + 56);
+          drawRoundedRect(ctx, (W - badgeW) / 2, 86, badgeW, 50, 25);
+          ctx.fillStyle = "#faecef";
+          ctx.fill();
+          ctx.fillStyle = "#8a5a6b";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(badgeText, W / 2, 112);
+
+          // 居中可爱的黄熊捧红玫瑰贴图
+          if (includeBear && bearImg) {
+            const boxSize = 236;
+            const scale = Math.min(boxSize / bearImg.naturalWidth, boxSize / bearImg.naturalHeight);
+            const dw = bearImg.naturalWidth * scale;
+            const dh = bearImg.naturalHeight * scale;
+            ctx.drawImage(bearImg, (W - dw) / 2, 154 + (boxSize - dh) / 2, dw, dh);
+          }
+
+          // 主提问文案
+          ctx.fillStyle = "#68495b";
+          ctx.font = '700 38px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          const lineCount = drawWrappedText(ctx, titleText, W / 2, 408, 560, 50, 2);
+
+          // 精致二维码框（纯白底 + 充足留白，保证微信长按 100% 秒识别）
+          const qrBoxY = lineCount > 1 ? 520 : 482;
+          const qrBoxSize = 336;
+          const qrBoxX = (W - qrBoxSize) / 2;
+          drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 24);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#f0cfd6";
+          ctx.stroke();
+
+          const count = qr.getModuleCount();
+          const quiet = 26;
+          const drawArea = qrBoxSize - quiet * 2;
+          const cellSize = Math.floor(drawArea / count);
+          const actualQrSize = cellSize * count;
+          const startX = Math.floor(qrBoxX + (qrBoxSize - actualQrSize) / 2);
+          const startY = Math.floor(qrBoxY + (qrBoxSize - actualQrSize) / 2);
+
+          ctx.fillStyle = "#3d2b35";
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(startX + c * cellSize, startY + r * cellSize, cellSize, cellSize);
+              }
+            }
+          }
+
+          // 底部温柔引导提示
+          ctx.fillStyle = "#9b7687";
+          ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText("长按识别二维码 · 点开看看嘛", W / 2, qrBoxY + qrBoxSize + 24);
+
+          return canvas;
+        }
+
+        let dataUrl = "";
+        try {
+          dataUrl = renderCanvas(true).toDataURL("image/png");
+        } catch (err) {
+          // file:// 本地打开时若浏览器拦截图片导出，自动降级为纯文字+二维码版
+          dataUrl = renderCanvas(false).toDataURL("image/png");
+        }
+
+        posterImg.src = dataUrl;
+        posterDlBtn.href = dataUrl;
+        posterBox.classList.add("show");
+        posterBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        showToast("小熊二维码卡片已生成！长按图片就能发微信");
+      }
+
+      document.getElementById("btn-gen-poster").addEventListener("click", generatePosterCard);
 
       document.getElementById("btn-copy-link").addEventListener("click", async () => {
         const url = buildShareURL();
