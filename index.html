@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>可以跟我和好吗?</title>
+  <meta name="description" content="点开看看嘛，我有话想跟你说" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='16' cy='18' r='9' fill='%23cfa07a' stroke='%234a352c' stroke-width='3.5'/><circle cx='48' cy='18' r='9' fill='%23cfa07a' stroke='%234a352c' stroke-width='3.5'/><circle cx='32' cy='35' r='22' fill='%23cfa07a' stroke='%234a352c' stroke-width='3.5'/><circle cx='24' cy='33' r='3' fill='%234a352c'/><circle cx='40' cy='33' r='3' fill='%234a352c'/><ellipse cx='17' cy='39' rx='4.5' ry='2.8' fill='%23f7a8b8'/><ellipse cx='47' cy='39' rx='4.5' ry='2.8' fill='%23f7a8b8'/><path d='M28 39 Q32 43 36 39' fill='none' stroke='%234a352c' stroke-width='2.5' stroke-linecap='round'/></svg>" />
+  <style>
+    :root {
+      --bg-pink: #f1d5da;
+      --text-main: #68495b;
+      --text-sub: #8a6a7b;
+      --btn-yes: #d4818e;
+      --btn-yes-hover: #c97280;
+      --btn-no: #6784b1;
+      --btn-no-hover: #5875a3;
+      --card-bg: rgba(255, 255, 255, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-pink);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    /* ========= 主互动页面 ========= */
+    #app-stage {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px calc(36px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+      overflow: hidden;
+    }
+
+    /* 隐藏的 5 连点定制入口（右上角隐形区域，不影响正常观感） */
+    #secret-trigger {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 56px;
+      height: 56px;
+      z-index: 50;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: default;
+    }
+
+    .scene-main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 680px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .custom-note-badge {
+      display: none;
+      margin-bottom: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.58);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.5;
+      max-width: 90%;
+      box-shadow: 0 2px 8px rgba(104, 73, 91, 0.06);
+    }
+    .custom-note-badge.show {
+      display: inline-block;
+    }
+
+    .mascot-wrap {
+      width: 205px;
+      height: 205px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      will-change: transform;
+    }
+
+    .mascot-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 6px 12px rgba(104, 73, 91, 0.08));
+    }
+
+    .mascot-pop {
+      animation: mascotPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes mascotPop {
+      0% { transform: scale(0.84) translateY(8px); opacity: 0.65; }
+      60% { transform: scale(1.04) translateY(-3px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    #question-text {
+      margin: 4px 0 24px;
+      font-size: clamp(21px, 5.5vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+      line-height: 1.35;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), margin 0.35s ease;
+    }
+
+    .buttons-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      width: 100%;
+      transition: gap 0.3s ease;
+    }
+
+    .btn-choice {
+      border: none;
+      outline: none;
+      border-radius: 10px;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition:
+        padding 0.32s cubic-bezier(0.34, 1.4, 0.64, 1),
+        font-size 0.32s cubic-bezier(0.34, 1.4, 0.64, 1),
+        border-radius 0.32s ease,
+        transform 0.16s ease,
+        background-color 0.2s ease,
+        box-shadow 0.25s ease;
+      font-family: inherit;
+      line-height: 1.2;
+    }
+
+    .btn-choice:active {
+      transform: scale(0.96);
+    }
+
+    #yes-btn {
+      background-color: var(--btn-yes);
+      font-size: 18px;
+      padding: 12px 30px;
+      box-shadow: 0 5px 14px rgba(212, 129, 142, 0.35);
+      max-width: 92vw;
+    }
+    #yes-btn:hover {
+      background-color: var(--btn-yes-hover);
+    }
+
+    #no-btn {
+      background-color: var(--btn-no);
+      font-size: 16px;
+      padding: 12px 24px;
+      box-shadow: 0 5px 14px rgba(103, 132, 177, 0.28);
+      max-width: 88vw;
+      white-space: normal;
+    }
+    #no-btn:hover {
+      background-color: var(--btn-no-hover);
+    }
+
+    /* ========= 甜蜜结局画面 ========= */
+    #success-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 520px;
+      z-index: 10;
+      animation: successFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #success-screen.show {
+      display: flex;
+    }
+
+    @keyframes successFadeIn {
+      from { opacity: 0; transform: scale(0.92) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    #success-title {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 6.8vw, 34px);
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 1px;
+    }
+
+    .success-mascot {
+      width: min(255px, 70vw);
+      height: min(255px, 70vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .success-mascot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 8px 16px rgba(104, 73, 91, 0.1));
+    }
+
+    #success-subtext {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.62);
+      color: var(--text-main);
+      font-size: 15px;
+      line-height: 1.65;
+      max-width: 90%;
+      white-space: pre-wrap;
+    }
+    #success-subtext.show {
+      display: block;
+    }
+
+    /* 可选的补偿愿望卡片（仅定制开启时显示，默认原版纯净不显示） */
+    #gift-box {
+      display: none;
+      margin-top: 20px;
+      width: 100%;
+      max-width: 340px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 6px 20px rgba(104, 73, 91, 0.08);
+    }
+    #gift-box.show {
+      display: block;
+    }
+    .gift-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin: 0 0 12px;
+    }
+    .gift-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .gift-chip {
+      border: 1.5px solid #e7b8c2;
+      background: #fff;
+      color: var(--text-main);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .gift-chip.selected {
+      background: var(--btn-yes);
+      border-color: var(--btn-yes);
+      color: #fff;
+      transform: scale(1.04);
+    }
+    .gift-copy-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 9px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--btn-yes);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .gift-copy-btn.show {
+      display: block;
+    }
+
+    /* 飘落爱心层 */
+    #hearts-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .falling-heart {
+      position: absolute;
+      top: -36px;
+      opacity: 0;
+      animation: fallDown linear forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes fallDown {
+      0% { transform: translateY(0) translateX(0) rotate(0deg) scale(0.7); opacity: 0; }
+      12% { opacity: 0.85; }
+      85% { opacity: 0.75; }
+      100% { transform: translateY(108vh) translateX(var(--drift, 30px)) rotate(var(--rot, 160deg)) scale(1.05); opacity: 0; }
+    }
+
+    /* ========= 吵架专属链接生成器（?make=1 打开） ========= */
+    #maker-panel {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f6e1e5 0%, #f1d5da 100%);
+      padding: 20px 16px 48px;
+    }
+    #maker-panel.show {
+      display: block;
+    }
+    .maker-container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .maker-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .maker-header h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: var(--text-main);
+    }
+    .maker-header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+    .local-warning {
+      display: none;
+      background: #fff6e5;
+      border: 1.5px solid #f0c97a;
+      color: #7a5216;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+    .local-warning.show {
+      display: block;
+    }
+    .maker-tip {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text-sub);
+    }
+    .maker-card {
+      background: var(--card-bg);
+      border-radius: 18px;
+      padding: 18px 16px;
+      box-shadow: 0 8px 26px rgba(104, 73, 91, 0.08);
+      margin-bottom: 14px;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .preset-btn {
+      border: 1.5px solid #e4bcc5;
+      background: #fff;
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .preset-btn.active, .preset-btn:hover {
+      background: var(--btn-yes);
+      border-color: var(--btn-yes);
+      color: #fff;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field:last-child {
+      margin-bottom: 0;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+    .field .hint {
+      font-weight: 400;
+      color: var(--text-sub);
+      font-size: 12px;
+      margin-left: 4px;
+    }
+    .field input[type="text"],
+    .field textarea {
+      width: 100%;
+      border: 1.5px solid #e8ccd2;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #46323d;
+      background: #fff;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .field input[type="text"]:focus,
+    .field textarea:focus {
+      border-color: var(--btn-yes);
+    }
+    .field textarea {
+      min-height: 128px;
+      line-height: 1.65;
+      resize: vertical;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0;
+    }
+    .switch-row span {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .switch-row small {
+      display: block;
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+    .toggle-input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--btn-yes);
+      cursor: pointer;
+    }
+    .maker-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .maker-btn {
+      flex: 1;
+      min-width: 130px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .maker-btn:active {
+      transform: scale(0.98);
+    }
+    .maker-btn-primary {
+      background: var(--btn-yes);
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(212, 129, 142, 0.32);
+    }
+    .maker-btn-secondary {
+      background: var(--btn-no);
+      color: #fff;
+    }
+    .url-output {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #faf3f5;
+      border: 1px dashed #d4818e;
+      font-size: 12px;
+      color: var(--text-main);
+      word-break: break-all;
+      line-height: 1.5;
+      user-select: all;
+      -webkit-user-select: all;
+      display: none;
+    }
+    .url-output.show {
+      display: block;
+    }
+
+    /* 轻量 Toast 提示 */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(70, 50, 61, 0.9);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="hearts-layer"></div>
+  <button id="secret-trigger" aria-label="定制模式隐藏入口"></button>
+
+  <!-- 主互动区域 -->
+  <main id="app-stage">
+    <section id="ask-screen" class="scene-main">
+      <div id="custom-note" class="custom-note-badge"></div>
+      <div id="mascot-box" class="mascot-wrap">
+        <img id="mascot-img" src="./images/0_rose.webp" alt="小熊求和好" />
+      </div>
+      <h1 id="question-text">可以跟我和好吗?</h1>
+      <div id="buttons-area" class="buttons-area">
+        <button id="yes-btn" class="btn-choice" type="button">和好</button>
+        <button id="no-btn" class="btn-choice" type="button">不要</button>
+      </div>
+    </section>
+
+    <section id="success-screen">
+      <h1 id="success-title">!!!喜欢你!! ( &gt;‿&lt;)♡ᐝ</h1>
+      <div id="success-mascot" class="success-mascot">
+        <img id="success-img" src="./images/6_kiss.webp" alt="和好亲亲" />
+      </div>
+      <div id="success-subtext"></div>
+      <div id="gift-box">
+        <p class="gift-title">作为赔罪，挑一个小奖励吧 ↓</p>
+        <div id="gift-options" class="gift-options"></div>
+        <button id="gift-copy-btn" class="gift-copy-btn" type="button">复制原谅凭证发给 TA</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 吵架专属链接生成器 -->
+  <section id="maker-panel">
+    <div class="maker-container">
+      <div class="maker-header">
+        <h1>吵架哄人 · 专属定制页</h1>
+        <p>在手机微信里改好文案，点开后直接点右上角转发给 TA</p>
+      </div>
+
+      <div id="local-warning" class="local-warning">
+        ⚠️ <b>你现在是在电脑本地打开的</b>（网址是 <code>file:///</code> 开头），这里只能先试看效果，发给微信好友打不开。<br />
+        先把桌面上的 <b>求和好互动网页</b> 文件夹传到 EdgeOne 拿到 <code>https://</code> 网址，再打开那个线上网址的 <code>/make.html</code> 就可以直接发微信啦！
+      </div>
+
+      <div class="maker-card">
+        <div class="field">
+          <label>快捷套用风格</label>
+          <div class="preset-row" id="preset-row">
+            <button type="button" class="preset-btn active" data-preset="original">视频原版</button>
+            <button type="button" class="preset-btn" data-preset="soft">诚恳认错版</button>
+            <button type="button" class="preset-btn" data-preset="milkTea">奶茶赔罪版</button>
+            <button type="button" class="preset-btn" data-preset="sweet">撒娇黏人版</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="maker-card">
+        <div class="field">
+          <label for="m-note">顶部小纸条 <span class="hint">(选填，比如：宝宝对不起，刚才不该凶你)</span></label>
+          <input id="m-note" type="text" placeholder="留空则保持 100% 原版纯净画面" />
+        </div>
+
+        <div class="field">
+          <label for="m-title">主提问文案</label>
+          <input id="m-title" type="text" value="可以跟我和好吗?" />
+        </div>
+
+        <div class="field">
+          <label for="m-yes">粉色同意按钮文字</label>
+          <input id="m-yes" type="text" value="和好" />
+        </div>
+
+        <div class="field">
+          <label for="m-no-list">蓝色按钮逐次文案 <span class="hint">(每行一句，按点击顺序变化)</span></label>
+          <textarea id="m-no-list">不要
+对不起，我知道错了
+零花钱都给你
+欲擒故纵，我知道
+能不能给个台阶
+原谅我嘛好不好</textarea>
+        </div>
+
+        <div class="field">
+          <label for="m-success">点击“和好”后的标题</label>
+          <input id="m-success" type="text" value="!!!喜欢你!! ( >‿<)♡ᐝ" />
+        </div>
+
+        <div class="field">
+          <label for="m-sub">和好后的悄悄话 <span class="hint">(选填，点完和好才出现)</span></label>
+          <input id="m-sub" type="text" placeholder="例如：以后再也不惹你生气了，等会去接你~" />
+        </div>
+
+        <div class="field">
+          <div class="switch-row">
+            <div>
+              <span>开启“赔罪小奖励”选择</span>
+              <small>点完和好后，可让对方选奶茶/大餐并一键复制回复微信</small>
+            </div>
+            <input id="m-gift-toggle" class="toggle-input" type="checkbox" />
+          </div>
+        </div>
+
+        <div class="field" id="m-gift-field" style="display: none;">
+          <label for="m-gifts">奖励选项 <span class="hint">(用逗号分隔)</span></label>
+          <input id="m-gifts" type="text" value="请喝奶茶,吃顿大餐,承包三天家务,立刻大抱抱" />
+        </div>
+      </div>
+
+      <div class="maker-card">
+        <div class="maker-actions">
+          <button id="btn-preview-link" type="button" class="maker-btn maker-btn-primary">打开专属页（推荐）</button>
+          <button id="btn-copy-link" type="button" class="maker-btn maker-btn-secondary">复制链接</button>
+        </div>
+        <p class="maker-tip">💡 <b>最丝滑发微信方法</b>：在手机微信打开本页 → 改完文案点粉色<b>「打开专属页」</b> → 点微信右上角 <b>「···」→ 转发给朋友</b>，对方收到的是干净卡片，完全看不到长网址！</p>
+        <div id="url-output" class="url-output"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+
+  <script>
+    /* ========= 正版一二布布透明动态表情包（黄熊向白熊求原谅） ========= */
+    const STAGE_IMAGES = [
+      "./images/0_rose.webp",   // 0: 黄熊举红玫瑰期待
+      "./images/1_wall.webp",   // 1: 黄熊靠墙委屈偷看
+      "./images/2_leaf.webp",   // 2: 黄熊坐地拿树枝画圈圈
+      "./images/3_teary.webp",  // 3: 黄熊抱腿眼泪汪汪
+      "./images/4_wipe.webp",   // 4: 黄熊捂脸抹眼泪
+      "./images/5_cry.webp"     // 5: 黄熊坐地嚎啕大哭
+    ];
+    const SUCCESS_IMAGE = "./images/6_kiss.webp"; // 结局: 黄熊 & 白熊贴脸亲亲
+
+    // 静默预加载全部动图，确保手机微信点击切换零延迟
+    [...STAGE_IMAGES, SUCCESS_IMAGE].forEach((src) => {
+      const pre = new Image();
+      pre.src = src;
+    });
+
+    /* ========= 默认配置（100% 照搬视频内容） ========= */
+    const DEFAULT_CONFIG = {
+      note: "",
+      title: "可以跟我和好吗?",
+      yes: "和好",
+      noList: [
+        "不要",
+        "对不起，我知道错了",
+        "零花钱都给你",
+        "欲擒故纵，我知道",
+        "能不能给个台阶",
+        "原谅我嘛好不好"
+      ],
+      success: "!!!喜欢你!! ( >‿<)♡ᐝ",
+      sub: "",
+      gifts: []
+    };
+
+    const PRESETS = {
+      original: {
+        note: "",
+        title: "可以跟我和好吗?",
+        yes: "和好",
+        noList: [
+          "不要",
+          "对不起，我知道错了",
+          "零花钱都给你",
+          "欲擒故纵，我知道",
+          "能不能给个台阶",
+          "原谅我嘛好不好"
+        ],
+        success: "!!!喜欢你!! ( >‿<)♡ᐝ",
+        sub: "",
+        giftToggle: false,
+        gifts: "请喝奶茶,吃顿大餐,承包三天家务,立刻大抱抱"
+      },
+      soft: {
+        note: "刚才真的冷静下来反省了，是我不对",
+        title: "可以原谅我这一次吗?",
+        yes: "原谅你啦",
+        noList: [
+          "哼，不原谅",
+          "我认真反思过了",
+          "刚才语气太冲了，对不起",
+          "不想看你难过呀",
+          "求求你给个台阶下吧",
+          "理理我好不好嘛"
+        ],
+        success: "!!!最喜欢你了!! ( >‿<)♡ᐝ",
+        sub: "保证下次先哄你再讲道理，抱紧不撒手~",
+        giftToggle: true,
+        gifts: "请喝奶茶,吃顿大餐,承包一周家务,听你发泄十分钟"
+      },
+      milkTea: {
+        note: "你的专属赔罪小熊已送达",
+        title: "喝杯奶茶和好行不行?",
+        yes: "成交，和好!",
+        noList: [
+          "一杯不够",
+          "那两杯加满小料!",
+          "外加一份小蛋糕?",
+          "欲擒故纵，我知道",
+          "再加一顿想吃的大餐!",
+          "求你了，原谅我嘛~"
+        ],
+        success: "!!!太好啦爱你!! ( >‿<)♡ᐝ",
+        sub: "截图或者选好奖励发我，马上安排！",
+        giftToggle: true,
+        gifts: "霸王茶姬/喜茶,火锅/烤肉,小蛋糕+零食,逛街我买单"
+      },
+      sweet: {
+        note: "想你了，别生我气了好不好",
+        title: "过来抱一下和好吧?",
+        yes: "过来抱抱",
+        noList: [
+          "不要抱",
+          "真的不心疼我吗",
+          "没有你理我好难受",
+          "嘴硬心软，我知道",
+          "就抱一下下好不好",
+          "宝宝原谅我嘛~"
+        ],
+        success: "!!!最最喜欢你!! ( >‿<)♡ᐝ",
+        sub: "以后吵架绝不过夜，拉钩盖章~",
+        giftToggle: false,
+        gifts: "请喝奶茶,吃顿大餐,承包三天家务,立刻大抱抱"
+      }
+    };
+
+    /* ========= Base64 UTF-8 编解码 ========= */
+    function encodePayload(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodePayload(str) {
+      const padded = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+      const bin = atob(padded);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function presetToConfig(key) {
+      const p = PRESETS[key];
+      if (!p) {
+        return { ...DEFAULT_CONFIG, noList: [...DEFAULT_CONFIG.noList], gifts: [] };
+      }
+      return {
+        note: p.note,
+        title: p.title,
+        yes: p.yes,
+        noList: [...p.noList],
+        success: p.success,
+        sub: p.sub,
+        gifts: p.giftToggle ? p.gifts.split(/[,，]/).map((s) => s.trim()).filter(Boolean) : []
+      };
+    }
+
+    function parseConfigFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const presetKey = params.get("p");
+      const cfg = presetKey && PRESETS[presetKey]
+        ? presetToConfig(presetKey)
+        : {
+            ...DEFAULT_CONFIG,
+            noList: [...DEFAULT_CONFIG.noList],
+            gifts: []
+          };
+
+      const d = params.get("d");
+      if (d) {
+        try {
+          const parsed = decodePayload(d);
+          if ("n" in parsed) cfg.note = String(parsed.n);
+          if ("t" in parsed && parsed.t) cfg.title = String(parsed.t);
+          if ("y" in parsed && parsed.y) cfg.yes = String(parsed.y);
+          if (Array.isArray(parsed.l) && parsed.l.length > 0) cfg.noList = parsed.l.map(String);
+          if ("s" in parsed && parsed.s) cfg.success = String(parsed.s);
+          if ("u" in parsed) cfg.sub = String(parsed.u);
+          if (Array.isArray(parsed.g)) cfg.gifts = parsed.g.map(String);
+        } catch (e) {}
+      }
+      return { cfg, isMaker: params.get("make") === "1" };
+    }
+
+    /* ========= 工具：轻量 Toast & 复制 ========= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    /* ========= 主互动逻辑 ========= */
+    const { cfg, isMaker } = parseConfigFromURL();
+
+    const appStage = document.getElementById("app-stage");
+    const makerPanel = document.getElementById("maker-panel");
+    const askScreen = document.getElementById("ask-screen");
+    const successScreen = document.getElementById("success-screen");
+    const customNoteEl = document.getElementById("custom-note");
+    const mascotBox = document.getElementById("mascot-box");
+    const mascotImg = document.getElementById("mascot-img");
+    const questionText = document.getElementById("question-text");
+    const yesBtn = document.getElementById("yes-btn");
+    const noBtn = document.getElementById("no-btn");
+    const successTitle = document.getElementById("success-title");
+    const successImg = document.getElementById("success-img");
+    const successSubtext = document.getElementById("success-subtext");
+    const giftBox = document.getElementById("gift-box");
+    const giftOptions = document.getElementById("gift-options");
+    const giftCopyBtn = document.getElementById("gift-copy-btn");
+
+    let clickCount = 0;
+    let selectedGift = "";
+
+    function renderMascot(index) {
+      const safeIdx = Math.min(index, STAGE_IMAGES.length - 1);
+      mascotImg.src = STAGE_IMAGES[safeIdx];
+      mascotBox.classList.remove("mascot-pop");
+      void mascotBox.offsetWidth;
+      mascotBox.classList.add("mascot-pop");
+    }
+
+    function applyGrowth(step) {
+      const vw = Math.min(window.innerWidth, 720);
+      const isCompact = vw < 520;
+
+      const fontSizes = isCompact
+        ? [18, 26, 34, 42, 50, 58, 66]
+        : [18, 30, 44, 56, 68, 80, 92];
+      const padV = isCompact
+        ? [12, 18, 26, 34, 42, 52, 62]
+        : [12, 22, 34, 48, 60, 74, 88];
+      const padH = isCompact
+        ? [30, 44, 60, 76, 94, 112, 128]
+        : [32, 58, 88, 120, 154, 186, 215];
+
+      const idx = Math.min(step, fontSizes.length - 1);
+      yesBtn.style.fontSize = fontSizes[idx] + "px";
+      yesBtn.style.padding = `${padV[idx]}px ${padH[idx]}px`;
+      yesBtn.style.borderRadius = (10 + idx * 2) + "px";
+
+      const noSize = Math.max(12.5, 16 - idx * 0.65);
+      const noPadV = Math.max(8, 12 - idx * 0.7);
+      const noPadH = Math.max(13, 24 - idx * 1.6);
+      noBtn.style.fontSize = noSize + "px";
+      noBtn.style.padding = `${noPadV}px ${noPadH}px`;
+
+      if (isCompact && step >= 3) {
+        const scale = Math.max(0.78, 1 - (step - 2) * 0.055);
+        mascotBox.style.transform = `scale(${scale})`;
+      } else {
+        mascotBox.style.transform = "scale(1)";
+      }
+    }
+
+    function spawnFloatingHearts() {
+      const layer = document.getElementById("hearts-layer");
+      const colors = ["#ef7b93", "#f6a5b6", "#e4647e", "#f9bcc9"];
+      let count = 0;
+
+      function dropOne() {
+        const heart = document.createElement("div");
+        heart.className = "falling-heart";
+        const size = 14 + Math.random() * 16;
+        const left = Math.random() * 94 + 3;
+        const duration = 3.4 + Math.random() * 2.6;
+        const drift = (Math.random() - 0.5) * 80;
+        const rot = (Math.random() - 0.5) * 180;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+
+        heart.style.left = left + "%";
+        heart.style.width = size + "px";
+        heart.style.height = size + "px";
+        heart.style.animationDuration = duration + "s";
+        heart.style.setProperty("--drift", drift + "px");
+        heart.style.setProperty("--rot", rot + "deg");
+        heart.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}"><path fill="${color}" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
+        layer.appendChild(heart);
+        setTimeout(() => heart.remove(), duration * 1000 + 100);
+      }
+
+      for (let i = 0; i < 14; i++) {
+        setTimeout(dropOne, i * 110);
+      }
+      const interval = setInterval(() => {
+        dropOne();
+        count++;
+        if (count > 26) clearInterval(interval);
+      }, 360);
+    }
+
+    function initAskPage() {
+      document.title = cfg.title;
+      questionText.textContent = cfg.title;
+      yesBtn.textContent = cfg.yes;
+      noBtn.textContent = cfg.noList[0] || "不要";
+      successTitle.textContent = cfg.success;
+      successImg.src = SUCCESS_IMAGE;
+
+      if (cfg.note) {
+        customNoteEl.textContent = cfg.note;
+        customNoteEl.classList.add("show");
+      }
+
+      if (cfg.sub) {
+        successSubtext.textContent = cfg.sub;
+        successSubtext.classList.add("show");
+      }
+
+      if (cfg.gifts && cfg.gifts.length > 0) {
+        giftBox.classList.add("show");
+        giftOptions.innerHTML = "";
+        cfg.gifts.forEach((gift) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "gift-chip";
+          chip.textContent = gift;
+          chip.addEventListener("click", () => {
+            selectedGift = gift;
+            document.querySelectorAll(".gift-chip").forEach((c) => c.classList.remove("selected"));
+            chip.classList.add("selected");
+            giftCopyBtn.classList.add("show");
+          });
+          giftOptions.appendChild(chip);
+        });
+
+        giftCopyBtn.addEventListener("click", async () => {
+          const msg = `好吧原谅你啦～记得兑现赔罪奖励：【${selectedGift}】！`;
+          const ok = await copyText(msg);
+          showToast(ok ? "已复制！直接粘贴发回微信就行~" : "复制失败，可以截图发给 TA 哦");
+        });
+      }
+
+      renderMascot(0);
+      applyGrowth(0);
+
+      noBtn.addEventListener("click", () => {
+        clickCount++;
+        const nextTextIdx = Math.min(clickCount, cfg.noList.length - 1);
+        noBtn.textContent = cfg.noList[nextTextIdx];
+        renderMascot(clickCount);
+        applyGrowth(clickCount);
+      });
+
+      yesBtn.addEventListener("click", () => {
+        askScreen.style.display = "none";
+        successScreen.classList.add("show");
+        document.title = cfg.success;
+        spawnFloatingHearts();
+      });
+
+      window.addEventListener("resize", () => applyGrowth(clickCount));
+
+      // 隐藏入口：连续点击右上角空白 5 次进入定制生成器
+      let secretTap = 0;
+      let secretReset = null;
+      document.getElementById("secret-trigger").addEventListener("click", () => {
+        secretTap++;
+        clearTimeout(secretReset);
+        secretReset = setTimeout(() => { secretTap = 0; }, 1600);
+        if (secretTap >= 5) {
+          const url = new URL(window.location.href);
+          url.search = "?make=1";
+          window.location.href = url.toString();
+        }
+      });
+    }
+
+    /* ========= 生成器模式逻辑 ========= */
+    function initMakerPage() {
+      appStage.style.display = "none";
+      makerPanel.classList.add("show");
+      document.title = "吵架哄人 · 专属定制页";
+      if (window.location.protocol === "file:") {
+        document.getElementById("local-warning").classList.add("show");
+      }
+
+      const mNote = document.getElementById("m-note");
+      const mTitle = document.getElementById("m-title");
+      const mYes = document.getElementById("m-yes");
+      const mNoList = document.getElementById("m-no-list");
+      const mSuccess = document.getElementById("m-success");
+      const mSub = document.getElementById("m-sub");
+      const mGiftToggle = document.getElementById("m-gift-toggle");
+      const mGiftField = document.getElementById("m-gift-field");
+      const mGifts = document.getElementById("m-gifts");
+      const urlOutput = document.getElementById("url-output");
+
+      let currentPreset = "original";
+
+      mGiftToggle.addEventListener("change", () => {
+        mGiftField.style.display = mGiftToggle.checked ? "block" : "none";
+      });
+
+      document.getElementById("preset-row").addEventListener("click", (e) => {
+        const btn = e.target.closest(".preset-btn");
+        if (!btn) return;
+        const key = btn.dataset.preset;
+        const p = PRESETS[key];
+        if (!p) return;
+
+        currentPreset = key;
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        mNote.value = p.note;
+        mTitle.value = p.title;
+        mYes.value = p.yes;
+        mNoList.value = p.noList.join("\n");
+        mSuccess.value = p.success;
+        mSub.value = p.sub;
+        mGiftToggle.checked = p.giftToggle;
+        mGiftField.style.display = p.giftToggle ? "block" : "none";
+        mGifts.value = p.gifts;
+      });
+
+      function buildShareURL() {
+        const base = window.location.origin === "null"
+          ? window.location.href.split("?")[0]
+          : window.location.origin + window.location.pathname;
+
+        const baseCfg = presetToConfig(currentPreset);
+
+        const noArr = mNoList.value
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const giftArr = mGiftToggle.checked
+          ? mGifts.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean)
+          : [];
+
+        const payload = {};
+        const noteVal = mNote.value.trim();
+        const titleVal = mTitle.value.trim();
+        const yesVal = mYes.value.trim();
+        const successVal = mSuccess.value.trim();
+        const subVal = mSub.value.trim();
+
+        if (noteVal !== baseCfg.note) payload.n = noteVal;
+        if (titleVal && titleVal !== baseCfg.title) payload.t = titleVal;
+        if (yesVal && yesVal !== baseCfg.yes) payload.y = yesVal;
+        if (noArr.length > 0 && JSON.stringify(noArr) !== JSON.stringify(baseCfg.noList)) {
+          payload.l = noArr;
+        }
+        if (successVal && successVal !== baseCfg.success) payload.s = successVal;
+        if (subVal !== baseCfg.sub) payload.u = subVal;
+        if (JSON.stringify(giftArr) !== JSON.stringify(baseCfg.gifts)) {
+          payload.g = giftArr;
+        }
+
+        const qs = new URLSearchParams();
+        if (currentPreset !== "original") {
+          qs.set("p", currentPreset);
+        }
+        if (Object.keys(payload).length > 0) {
+          qs.set("d", encodePayload(payload));
+        }
+        const queryStr = qs.toString();
+        return queryStr ? `${base}?${queryStr}` : base;
+      }
+
+      document.getElementById("btn-copy-link").addEventListener("click", async () => {
+        const url = buildShareURL();
+        urlOutput.textContent = url;
+        urlOutput.classList.add("show");
+        const ok = await copyText(url);
+        showToast(ok ? "专属微信链接已复制！" : "链接已生成，请长按下方复制");
+      });
+
+      document.getElementById("btn-preview-link").addEventListener("click", () => {
+        const url = buildShareURL();
+        window.location.href = url;
+      });
+    }
+
+    if (isMaker) {
+      initMakerPage();
+    } else {
+      initAskPage();
+    }
+  </script>
+</body>
+</html>
